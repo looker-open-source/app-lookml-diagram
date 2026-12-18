@@ -13,7 +13,6 @@ import type {
 } from '@looker/sdk/lib/4.0/models'
 import type { DiagrammedModel } from './LookmlDiagrammer'
 import { generateModelDiagrams } from './LookmlDiagrammer'
-import { usePathNames } from './routes'
 
 export interface DetailedModel {
   model: ILookmlModel
@@ -112,22 +111,17 @@ export function useLookmlModelExplores(model: ILookmlModel) {
 export function useModelDiagrams(
   modelDetail: DetailedModel,
   hiddenToggle: boolean,
-  displayFieldType: string
+  displayFieldType: string,
+  exploreName?: string
 ): DiagrammedModel[] {
-  // Removing git branches as it causes a double render
-  const tempModelDetail = { ...modelDetail } as Partial<DetailedModel>
-  delete tempModelDetail.gitBranches
-
-  const { exploreName } = usePathNames()
-
   const relevantData = exploreName
-    ? tempModelDetail.explores?.find((e) => e.name === exploreName)
-    : tempModelDetail.explores
+    ? modelDetail?.explores?.find((e) => e.name === exploreName)
+    : undefined
 
   const queryCacheKey = [
     'modelDiagrams',
-    tempModelDetail.model?.name,
-    tempModelDetail.gitBranch?.name,
+    modelDetail?.model?.name,
+    modelDetail?.gitBranch?.name,
     relevantData,
     hiddenToggle,
     displayFieldType,
@@ -144,6 +138,7 @@ export function useModelDiagrams(
       ),
     {
       ...defaultQueryOptions,
+      enabled: !!exploreName && !!modelDetail?.explores,
       initialData: undefined,
     }
   )
