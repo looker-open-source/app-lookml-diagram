@@ -98,6 +98,7 @@ export function useSelectExplore(
   hiddenToggle: boolean,
   displayFieldType: string
 ) {
+  const { exploreName } = usePathNames()
   const unfilteredModels = useAllModels()
   const model = useCurrentModel()
   const { explores, modelExploreError } = useLookmlModelExplores(model)
@@ -116,7 +117,8 @@ export function useSelectExplore(
   const dimensions = useModelDiagrams(
     modelDetail,
     hiddenToggle,
-    displayFieldType
+    displayFieldType,
+    exploreName
   )
   return {
     unfilteredModels,

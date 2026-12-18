@@ -10,7 +10,11 @@ import {github_pr_explore, github_pr_dimensions} from "./test_data/github_pr"
 import {diagrams_gov_explore, diagrams_gov_dimensions} from "./test_data/diagrams_gov"
 import {diagrams_universe_explore, diagrams_universe_dimensions} from "./test_data/diagrams_universe"
 import {bigquery_block_explore, bigquery_block_dimensions} from "./test_data/bigquery_block"
-import {generateExploreDiagram} from "../utils/LookmlDiagrammer"
+import {
+  generateExploreDiagram,
+  generateMinimapDiagram,
+  generateModelDiagrams,
+} from "../utils/LookmlDiagrammer"
 
 const cases = [
   [
@@ -71,4 +75,51 @@ describe('Diagram generation', () => {
       expect(generated).toEqual(testCase)
     }
   )
+})
+
+describe('generateModelDiagrams', () => {
+  const basicExplore = JSON.parse(decodeURI(database_simple_view_explore))
+  const basicOutput = JSON.parse(decodeURI(database_simple_view_output))
+  const pollsExplore = JSON.parse(decodeURI(model_few_views_explore))
+  const pollsOutput = JSON.parse(decodeURI(model_few_views_output))
+  const details = { explores: [basicExplore, pollsExplore] }
+
+  test('returns only the matching explore when exploreName is provided', () => {
+    expect(basicExplore.name).not.toEqual(pollsExplore.name)
+    const result = generateModelDiagrams(details, true, 'all', basicExplore.name)
+    const expectedMinimap = generateMinimapDiagram(basicOutput)
+
+    expect(result).toHaveLength(1)
+    expect(result[0]).toEqual({
+      exploreName: basicExplore.name,
+      modelName: basicExplore.model_name,
+      diagramDict: basicOutput,
+      minimapX: expectedMinimap.x,
+      minimapY: expectedMinimap.y,
+      minimapScale: expectedMinimap.scale,
+      minimapDefault: expectedMinimap.default,
+    })
+  })
+
+  test('returns diagrams for all explores when exploreName is omitted', () => {
+    const result = generateModelDiagrams(details, true, 'all')
+
+    expect(result.map((d) => d.exploreName)).toEqual([
+      basicExplore.name,
+      pollsExplore.name,
+    ])
+    expect(result[0].diagramDict).toEqual(basicOutput)
+    expect(result[1].diagramDict).toEqual(pollsOutput)
+  })
+
+  test('returns an empty array when exploreName does not match any explore', () => {
+    const result = generateModelDiagrams(
+      details,
+      true,
+      'all',
+      'non_existent_explore'
+    )
+
+    expect(result).toEqual([])
+  })
 })

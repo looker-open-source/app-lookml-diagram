@@ -111,18 +111,34 @@ export function useLookmlModelExplores(model: ILookmlModel) {
 export function useModelDiagrams(
   modelDetail: DetailedModel,
   hiddenToggle: boolean,
-  displayFieldType: string
+  displayFieldType: string,
+  exploreName?: string
 ): DiagrammedModel[] {
-  // Removing git branches as it causes a double render
-  const tempModelDetail = { ...modelDetail } as Partial<DetailedModel>
-  delete tempModelDetail.gitBranches
-  const queryCacheKey =
-    JSON.stringify(tempModelDetail) + hiddenToggle + displayFieldType
+  const relevantData = exploreName
+    ? modelDetail?.explores?.find((e) => e.name === exploreName)
+    : undefined
+
+  const queryCacheKey = [
+    'modelDiagrams',
+    modelDetail?.model?.name,
+    modelDetail?.gitBranch?.name,
+    relevantData,
+    hiddenToggle,
+    displayFieldType,
+    exploreName,
+  ]
   const { data } = useQuery(
     queryCacheKey,
-    () => generateModelDiagrams(modelDetail, hiddenToggle, displayFieldType),
+    () =>
+      generateModelDiagrams(
+        modelDetail,
+        hiddenToggle,
+        displayFieldType,
+        exploreName
+      ),
     {
       ...defaultQueryOptions,
+      enabled: !!exploreName && !!modelDetail?.explores,
       initialData: undefined,
     }
   )
